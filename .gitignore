@@ -1,0 +1,10 @@
+.private/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# バイナリ（Excel の生データと PNG）は共通フックの方針により commit しない。
+# 生データは scripts/fetch_*.py、PNG は scripts/make_png.py で再生成できる。
+data/raw/**/*.xls
+data/raw/**/*.xlsx
+output/*.png
