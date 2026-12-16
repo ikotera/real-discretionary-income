@@ -54,8 +54,8 @@ def seg_plot(ax, d: pd.DataFrame, col: str, color: str, lw: float, alpha: float 
 
 def main() -> None:
     df = pd.read_csv(PROCESSED / "series.csv")
-    fig = plt.figure(figsize=(15, 16), dpi=110)
-    gs = fig.add_gridspec(3, 2, hspace=0.32, wspace=0.18)
+    fig = plt.figure(figsize=(15, 21.5), dpi=110)
+    gs = fig.add_gridspec(4, 2, hspace=0.32, wspace=0.18)
     fig.suptitle("日米中の1人当たり実質可処分所得と「真水」（可処分所得 − 衣食住 − 医療）1970〜2025年", fontsize=15, y=0.995)
 
     ax = fig.add_subplot(gs[0, 0])
@@ -107,6 +107,36 @@ def main() -> None:
         ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
         ax.grid(alpha=0.3)
         ax.legend(fontsize=7, loc="upper left", ncol=2)
+    # (f) 物差し別の米国/日本の倍率（真水）
+    rp = PROCESSED / "harmonized_ratio.csv"
+    if rp.exists():
+        rt = pd.read_csv(rp)
+        hj = pd.read_json(PROCESSED / "harmonized.json", typ="series")
+        g = pd.DataFrame(hj["gdppc"])
+        ax = fig.add_subplot(gs[3, :])
+        bases = [
+            ("current", "既存（日本＝家計調査・米国＝NIPA）", "#57606a", 2.4),
+            ("sna", "SNA（OECD、家計 S14）", "#2e7d32", 2.4),
+            ("survey_mean", "調査・平均（家計調査・CEX）", "#7b1fa2", 2.4),
+            ("survey_q3", "調査・第III分位", "#ef6c00", 2.4),
+            ("survey_q3_mortgage", "調査・第III分位＋住宅ローン返済", "#ffb74d", 1.4),
+        ]
+        for b, lab, col, lw in bases:
+            d = rt[rt.basis == b].sort_values("year")
+            ys, xs, qs = d.ratio_disc.values, d.year.values, d.quality.values
+            first = True
+            for i in range(1, len(xs)):
+                st = "-" if (qs[i - 1] == "official" and qs[i] == "official") else "--"
+                ax.plot(xs[i - 1 : i + 1], ys[i - 1 : i + 1], st, color=col, lw=lw, label=lab if first else None)
+                first = False
+        ax.plot(g.year, g.ratio_gdppc, ":", color="#777", lw=1.6, label="1人当たり GDP（PPP）の倍率（参考）")
+        for y in [1992, 1994, 2000, 2004, 2013]:
+            ax.axvline(y, color="#999", lw=0.6, ls=":")
+        ax.set_xlim(1970, 2025)
+        ax.set_ylim(0, None)
+        ax.set_title("(f) 物差しをそろえた米国/日本の真水の倍率（1人当たり、2020年 PPP 実質ドルの比）。破線＝つなぎ・推計を含む。SNA の真水は医療の分類によらず同じ")
+        ax.legend(fontsize=8, ncol=2, loc="lower left")
+        ax.grid(alpha=0.3)
     fig.text(
         0.01, 0.003,
         "点線と網掛け＝低確度の推計（中国1970〜77年）、破線＝補間・外挿・推計を含む区間。日本＝家計調査（勤労者世帯）、米国＝BEA NIPA＋CMS NHE、"

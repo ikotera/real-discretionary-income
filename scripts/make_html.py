@@ -47,6 +47,21 @@ SOURCES = [
      "https://data.worldbank.org/indicator/NE.CON.PRVT.CN?locations=CN"),
     ("共通", "世界銀行 WDI: PPP 換算係数（家計最終消費支出、PA.NUS.PRVT.PP、2020年）",
      "https://data.worldbank.org/indicator/PA.NUS.PRVT.PP"),
+    ("(f) SNA", "OECD Data Explorer: Annual non-financial accounts by institutional sector（DSD_NASEC10@DF_TABLE14）",
+     "https://sdmx.oecd.org/public/rest/data/OECD.SDD.NAD,DSD_NASEC10@DF_TABLE14,/A.JPN+USA.S14+S1M.........."),
+    ("(f) SNA", "OECD Data Explorer: 家計の目的別最終消費支出（米国 DSD_NAMAIN10@DF_TABLE5_T501、日本 DF_TABLE5A_T501）",
+     "https://sdmx.oecd.org/public/rest/data/OECD.SDD.NAD,DSD_NAMAIN10@DF_TABLE5A_T501,/A.JPN.........."),
+    ("(f) SNA", "内閣府 2009年度国民経済計算確報（2000年基準、1980〜2009年）家計の所得支出勘定・目的別消費（日本の1980〜93年のつなぎ）",
+     "https://www.esri.cao.go.jp/jp/sna/data/data_list/kakuhou/files/h21/h21_kaku_top.html"),
+    ("(f) SNA", "内閣府 2024年度国民経済計算年次推計（2020年基準）家計の所得支出勘定（検算）",
+     "https://www.esri.cao.go.jp/jp/sna/data/data_list/kakuhou/files/2024/2024_kaku_top.html"),
+    ("(f) SNA", "BEA NIPA: Medicare（W824RC）・Medicaid（W729RC）", "https://apps.bea.gov/national/Release/TXT/NipaDataA.txt"),
+    ("(f) 調査", "BLS Consumer Expenditure Survey 年次表（税引前所得の五分位、表1101）。値は BLS 公開 API（系列 CXU…LB01…M）で取得",
+     "https://www.bls.gov/cex/tables.htm"),
+    ("(f) 調査", "総務省 家計調査 用途分類（年間収入五分位階級別）年次（e-Stat データベース 0002070005）",
+     "https://www.e-stat.go.jp/dbview?sid=0002070005"),
+    ("(f) 参考", "世界銀行 WDI: 1人当たり GDP（PPP、NY.GDP.PCAP.PP.KD）・人口（SP.POP.TOTL）",
+     "https://data.worldbank.org/indicator/NY.GDP.PCAP.PP.KD"),
 ]
 
 TEMPLATE = r"""<!doctype html>
@@ -165,6 +180,32 @@ a{color:var(--us)}
 <p class="note">実質は 2020 年価格の自国通貨、PPP は 2020 年の世界銀行 PPP（家計最終消費支出）で米ドル換算。医療は自己負担＋家計の医療保険料（米国は雇用主負担分を含む）。* は推計・補間を含む年。</p>
 </section>
 
+<section class="card" id="sec-f">
+<h2>(f) 物差しをそろえた日米比較：米国/日本の倍率（1人当たり、2020年 PPP 実質ドルの比）</h2>
+<p class="note">既存の推計（日本＝家計調査の勤労者世帯、米国＝国民所得統計 NIPA）は統計の範囲が違う。ここでは同じ物差しで測り直した。
+<b>SNA</b>＝国民経済計算（OECD、家計部門 S14 の可処分所得 B6G と目的別消費 COICOP）。
+<b>SNA・現物除く</b>＝米国の Medicare・Medicaid を所得と医療の両方から除いた版。
+<b>SNA・医療は自己負担</b>＝米国の医療を自己負担だけにし、保険が払った分を所得からも除いた版。
+<b>調査</b>＝日本の家計調査（二人以上の世帯のうち勤労者世帯）と米国の消費者支出調査 CEX（全消費単位）。平均と第III分位（年収五分位の中央）。「＋ローン」は住居に住宅ローンの返済を含めた版。
+灰色の点線＝1人当たり GDP（PPP、世界銀行）の倍率（参考）。破線＝つなぎ・推計を含む区間。</p>
+<div class="controls" data-group="f-metric">
+  <button data-v="disc" aria-pressed="true">真水の倍率</button>
+  <button data-v="dpi" aria-pressed="false">可処分所得の倍率</button>
+  <button data-v="gross_income" aria-pressed="false">総所得の倍率</button>
+</div>
+<div class="controls" data-group="f-set">
+  <button data-v="main" aria-pressed="true">主な物差し</button>
+  <button data-v="all" aria-pressed="false">すべての物差し</button>
+</div>
+<div class="chart tall" id="chart-f"></div>
+<div class="legend" id="leg-f"></div>
+<div class="tablewrap" id="table-f"></div>
+<p class="note" id="note-f"></p>
+<h2 style="margin-top:12px">可処分所得に占める各支出の割合と、項目ごとの影響（最新年）</h2>
+<div class="tablewrap" id="table-f2"></div>
+<p class="note">「米国の○○の割合を日本と同じにした場合の真水の倍率」は、米国の可処分所得はそのままで、その支出項目の可処分所得に対する割合だけを日本の値に置き換えて計算した。元の真水の倍率との差が、その項目が倍率に与えている影響の目安になる。</p>
+</section>
+
 <section class="card">
 <h2>定義・継ぎ目・限界（要点）</h2>
 <ul class="note">
@@ -200,7 +241,7 @@ const SEAMS = [
 const byC = {}; C.forEach(c => byC[c] = ROWS.filter(r => r.country === c).sort((a,b)=>a.year-b.year));
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
 const fmt = (v, d=0) => v == null ? '—' : v.toLocaleString('ja-JP', {maximumFractionDigits:d, minimumFractionDigits:d});
-const state = {'a-series':'both','a-scale':'log','b-ir':'main','c-country':'JP','d-ir':'main'};
+const state = {'a-series':'both','a-scale':'log','b-ir':'main','c-country':'JP','d-ir':'main','f-metric':'disc','f-set':'main'};
 const tip = document.getElementById('tip');
 const NS = 'http://www.w3.org/2000/svg';
 function el(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
@@ -382,7 +423,58 @@ function drawE(){
   document.getElementById('table-e').innerHTML = h + '</tbody></table>';
 }
 
-function drawAll(){ drawA(); drawB(); drawC(); drawD(); }
+// ---------------------------------------------------------------- (f) 物差し別の倍率
+const H = D.harm;
+const BASES = [
+  {b:'current', label:'既存（日本＝家計調査・米国＝NIPA）', col:'#57606a', w:2.6, main:true},
+  {b:'sna', label:'SNA（OECD、家計 S14）', col:'#2e7d32', w:2.6, main:true},
+  {b:'sna_no_inkind', label:'SNA・Medicare/Medicaid を除く', col:'#66bb6a', w:1.6, main:false},
+  {b:'sna_oop', label:'SNA・医療は自己負担のみ', col:'#9ccc65', w:1.6, main:false},
+  {b:'survey_mean', label:'調査・平均', col:'#7b1fa2', w:2.6, main:true},
+  {b:'survey_q3', label:'調査・第III分位', col:'#ef6c00', w:2.6, main:true},
+  {b:'survey_mean_mortgage', label:'調査・平均＋ローン返済', col:'#ba68c8', w:1.6, main:false},
+  {b:'survey_q3_mortgage', label:'調査・第III分位＋ローン返済', col:'#ffb74d', w:1.6, main:false},
+];
+const SEAMS_F = [
+  {c:'US', y:1992, t:'米SNA: S14開始'}, {c:'JP', y:1994, t:'日SNA: 2020年基準'},
+  {c:'JP', y:2000, t:'日調査: 農林漁家含む'}, {c:'US', y:2004, t:'CEX: 所得の補完'},
+  {c:'US', y:2010, t:'CEX: 社保の内訳'}, {c:'US', y:2013, t:'CEX: 税推計'}
+];
+function drawF(){
+  if (!H) return;
+  const m = state['f-metric'], all = state['f-set'] === 'all', series = [];
+  BASES.filter(B => all || B.main).forEach(B => {
+    const rs = H.ratios.filter(r => r.basis === B.b).sort((a,b) => a.year-b.year);
+    series.push({label:B.label, color:B.col, width:B.w, pts: rs.map(r => ({x:r.year, y:r['ratio_'+m], q: r.quality === 'official' ? 'o' : 'x'}))});
+  });
+  series.push({label:'1人当たり GDP（PPP）', color:'#9e9e9e', width:1.6, dash:'2 3', pts: H.gdppc.map(r => ({x:r.year, y:r.ratio_gdppc, q:'o'}))});
+  lineChart(document.getElementById('chart-f'), series, {zero:true, seams:SEAMS_F, yfmt:v=>fmt(v,1)+'倍', tfmt:v=>fmt(v,2)+'倍'});
+  legend('leg-f', [...BASES.filter(B => all || B.main).map(B => ({label:B.label, color:B.col})), {label:'1人当たり GDP（PPP）の倍率', color:'#9e9e9e', style:'dotted'}, {label:'破線＝つなぎ・推計を含む', color:'var(--muted)', style:'dashed'}]);
+}
+function drawFTable(){
+  if (!H) return;
+  const g = y => { const r = H.gdppc.find(r => r.year === y); return r ? r.ratio_gdppc : null; };
+  const f2 = v => v == null ? '—' : fmt(v,2);
+  let h = '<table><thead><tr><th>物差し</th><th>年</th><th>総所得の倍率</th><th>可処分所得の倍率</th><th>真水の倍率</th><th>1人当たり GDP の倍率</th></tr></thead><tbody>';
+  BASES.forEach(B => {
+    const yrs = [1984,1990,2000,2010,2020]; const lt = H.latest[B.b]; if (lt && !yrs.includes(lt)) yrs.push(lt);
+    yrs.forEach(y => { const r = H.ratios.find(r => r.basis === B.b && r.year === y); if (!r) { h += `<tr><td>${B.label}</td><td>${y}</td><td>—</td><td>—</td><td>—</td><td>${f2(g(y))}</td></tr>`; return; }
+      const star = r.quality === 'official' ? '' : '*';
+      h += `<tr><td>${B.label}</td><td>${y}${star}</td><td>${f2(r.ratio_gross_income)}</td><td>${f2(r.ratio_dpi)}</td><td>${f2(r.ratio_disc)}</td><td>${f2(g(y))}</td></tr>`; });
+  });
+  document.getElementById('table-f').innerHTML = h + '</tbody></table>';
+  const I = H.info;
+  document.getElementById('note-f').innerHTML = `* はつなぎ・推計を含む年（日本の SNA の1980〜93年は内閣府2000年基準を1994年の比率でつないだ値、米国の SNA の1970〜91年は家計＋NPISH の値を1992年の比率でつないだ値、CEX の1984〜2009年の社会保険料は2010〜12年の比率による推計）。CEX は2024年から税引後所得を公表していないため、調査の物差しの可処分所得と真水は2023年まで。1人当たり GDP の倍率は世界銀行の PPP 系列が1990年からのため1984年はない。<br>PPP の感度：倍率は家計最終消費支出の PPP（日本 ${fmt(D.meta.ppp_2020.JP,2)} 円/ドル）で換算している。GDP の PPP で換算すると、すべての倍率が ${fmt(I.ppp_hfce_over_gdp_jp_2020,3)} で割った値になる。`;
+  // 分解（最新年）
+  const SH = [['food','食料'],['clothing','衣服'],['housing','住居'],['medical','医療']];
+  let t = '<table><thead><tr><th>物差し</th><th>年</th><th>真水の倍率</th>' + SH.map(([k,l]) => `<th>${l}の割合 日/米</th>`).join('') + '<th>真水の割合 日/米</th>' + SH.map(([k,l]) => `<th>米の${l}を日本並みにした場合</th>`).join('') + '</tr></thead><tbody>';
+  BASES.forEach(B => { const lt = H.latest[B.b]; const r = H.decomp.find(r => r.basis === B.b && r.year === lt); if (!r) return;
+    const p = v => v == null ? '—' : fmt(100*v,1)+'%';
+    t += `<tr><td>${B.label}</td><td>${lt}</td><td>${f2(r.ratio_disc)}</td>` + SH.map(([k]) => `<td>${p(r['share_'+k+'_jp'])} / ${p(r['share_'+k+'_us'])}</td>`).join('') + `<td>${p(r.disc_share_jp)} / ${p(r.disc_share_us)}</td>` + SH.map(([k]) => `<td>${f2(r['ratio_disc_if_us_'+k+'_eq_jp'])}</td>`).join('') + '</tr>'; });
+  document.getElementById('table-f2').innerHTML = t + '</tbody></table>';
+}
+
+function drawAll(){ drawA(); drawB(); drawC(); drawD(); drawF(); }
 document.querySelectorAll('.controls').forEach(ctl => ctl.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return; const grp = ctl.dataset.group;
   ctl.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
@@ -391,7 +483,7 @@ document.querySelectorAll('.controls').forEach(ctl => ctl.addEventListener('clic
 document.getElementById('sources').innerHTML = SOURCES.map(s => `<li>[${s[0]}] ${s[1]}：<a href="${s[2]}">${s[2]}</a></li>`).join('');
 let tm; window.addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(drawAll, 120); });
 if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', drawAll);
-drawAll(); drawE();
+drawAll(); drawE(); drawFTable();
 })();
 </script>
 </body>
@@ -402,7 +494,11 @@ drawAll(); drawE();
 def main() -> None:
     data = json.loads((PROCESSED / "series.json").read_text(encoding="utf-8"))
     rows = [{k: r.get(k) for k in FIELDS} for r in data["rows"]]
-    payload = {"meta": data["meta"], "rows": rows, "sources": SOURCES}
+    harm_path = PROCESSED / "harmonized.json"
+    harm = json.loads(harm_path.read_text(encoding="utf-8")) if harm_path.exists() else None
+    if harm:  # HTML に必要な列だけ残す
+        harm = {k: harm[k] for k in ["ratios", "gdppc", "decomp", "latest", "info"]}
+    payload = {"meta": data["meta"], "rows": rows, "sources": SOURCES, "harm": harm}
     js = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     OUTPUT.mkdir(parents=True, exist_ok=True)
     out = OUTPUT / "real_discretionary_income.html"
